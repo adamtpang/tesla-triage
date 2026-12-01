@@ -30,7 +30,7 @@ from queue_core import days_out, load_everything  # noqa: E402
 
 REPO = "https://github.com/adamtpang/tesla-triage"
 ROLLOUT = ROOT.parent.parent.parent / "tools/analytics/posthog-rollout.mjs"  # Aether/tools/...
-LABEL = {"safety_urgent": "safety urgent", "soon": "soon", "routine": "routine"}
+LABEL = {"safety_urgent": "Safety urgent", "soon": "Soon", "routine": "Routine"}
 
 
 def queue_rows() -> list[dict]:
@@ -67,43 +67,56 @@ def page(d: dict, q: list[dict]) -> str:
 <meta property="og:title" content="Tesla Triage: brake warnings first">
 <meta property="og:description" content="The typical safety message sat #{d['fifo_median']} of {d['n']}. Now all {d['n_safety']} sit at the top.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%23d0302f'/><path d='M9 17l5 5 9-12' stroke='white' stroke-width='3.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
-:root{{--ink:#17212b;--muted:#5f6b78;--faint:#97a2ae;--line:#e3e7eb;--band:#f4f6f8;--bg:#fff;
-  --safety:#d0302f;--soon:#d68a24;--routine:#3f8f63;--sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;}}
-@media (prefers-color-scheme:dark){{:root{{--ink:#e8edf2;--muted:#a3adb8;--faint:#7c8794;--line:#2a3138;--band:#171c21;--bg:#0f1316;}}}}
-*{{box-sizing:border-box}} body{{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.5}}
-.wrap{{max-width:1100px;margin:0 auto;padding:0 16px}}
-header{{padding:56px 0 28px}} .eyebrow{{font-size:12px;font-weight:800;letter-spacing:.16em;text-transform:uppercase;color:var(--safety)}}
-h1{{font-size:clamp(34px,6vw,56px);line-height:1.05;margin:.25em 0 .3em;letter-spacing:-.02em}}
-.lede{{font-size:clamp(17px,2.2vw,20px);color:var(--muted);max-width:760px;margin:0}}
-.links{{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}}
-.btn{{display:inline-block;padding:10px 16px;border-radius:8px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}}
-.btn.primary{{background:var(--safety);border-color:var(--safety);color:#fff}}
-.stats{{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:8px 0 36px}}
-.stat{{background:var(--band);border-radius:10px;padding:16px}} .stat .n{{font-size:28px;font-weight:800;letter-spacing:-.01em}}
-.stat .l{{font-size:13px;color:var(--muted)}} .red{{color:var(--safety)}}
-h2{{font-size:24px;margin:40px 0 8px;letter-spacing:-.01em}} .sub{{color:var(--muted);margin:0 0 16px;max-width:780px}}
-.steps{{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}}
-.step{{border:1px solid var(--line);border-radius:10px;padding:14px}} .step b{{display:block;margin-bottom:4px}} .step span{{font-size:14px;color:var(--muted)}}
-.filters{{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}}
-.filters button{{font:inherit;font-size:14px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}}
-.filters button.on{{background:var(--ink);color:var(--bg);border-color:var(--ink)}}
+/* Same look as the queue page: near-black on white, one red accent (tesla.com restraint),
+   tonal pills and bordered stat cards (Panelo UI patterns). No Tesla logo, wordmark or fonts. */
+:root{{--ink:#171a20;--muted:#5c5e62;--faint:#8e9095;--line:#e6e6e6;--soft:#f4f4f4;--bg:#fff;--red:#c8262c;
+  --font:'Inter',system-ui,-apple-system,"Segoe UI",sans-serif;}}
+*{{box-sizing:border-box}} body{{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);line-height:1.5;-webkit-font-smoothing:antialiased}}
+.wrap{{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}}
+header{{padding:64px 0 8px}}
+.eyebrow{{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--red)}}
+h1{{font-size:clamp(34px,6vw,52px);font-weight:600;line-height:1.08;margin:.2em 0 .3em;letter-spacing:-.02em}}
+.lede{{font-size:clamp(17px,2.1vw,19px);color:var(--muted);max-width:720px;margin:0}}
+.links{{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}}
+.btn{{display:inline-block;padding:10px 20px;border-radius:6px;border:1px solid var(--line);color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;background:var(--bg)}}
+.btn:hover{{border-color:var(--ink)}}
+.btn.primary{{background:var(--red);border-color:var(--red);color:#fff}}
+.stats{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:36px 0 16px}}
+.stat{{border:1px solid var(--line);border-radius:10px;padding:18px 20px;background:var(--bg)}}
+.stat .n{{font-size:30px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums;line-height:1.15}}
+.stat .l{{font-size:13px;color:var(--muted);margin-top:6px}} .red{{color:var(--red)}}
+.banner{{border:1px solid #f3b9bb;background:#fdecec;color:#5a1013;border-radius:10px;padding:14px 18px;font-size:15px;margin-bottom:8px}}
+.banner b{{color:#a3171d}}
+h2{{font-size:24px;font-weight:600;margin:52px 0 6px;letter-spacing:-.01em}} .sub{{color:var(--muted);margin:0 0 18px;max-width:780px}}
+.steps{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}}
+.step{{border:1px solid var(--line);border-radius:10px;padding:18px}} .step b{{display:block;margin-bottom:6px;font-weight:600}} .step span{{font-size:14px;color:var(--muted)}}
+.step i{{font-style:normal;color:var(--red);font-weight:600;margin-right:6px}}
+.callout{{background:var(--ink);color:#fff;padding:18px 20px;border-radius:10px;margin:24px 0;font-size:15px}}
+.callout b{{color:#ff8a8e}}
+.filters{{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}}
+.filters button{{font:inherit;font-size:14px;font-weight:500;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}}
+.filters button.on{{background:var(--ink);color:#fff;border-color:var(--ink)}}
 .tablewrap{{overflow-x:auto;border:1px solid var(--line);border-radius:10px;max-height:640px}}
-table{{border-collapse:collapse;width:100%;font-size:14px}} th,td{{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}}
-th{{position:sticky;top:0;background:var(--band);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}}
+table{{border-collapse:collapse;width:100%;font-size:14px}} th,td{{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}}
+th{{position:sticky;top:0;background:var(--soft);font-size:11.5px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}}
 td:nth-child(5){{white-space:normal;min-width:240px}} .mono{{font-family:ui-monospace,Consolas,monospace;font-size:13px}}
-.pill{{display:inline-block;font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;color:#fff}}
-.pill.safety_urgent{{background:var(--safety)}} .pill.soon{{background:var(--soon)}} .pill.routine{{background:var(--routine)}}
-.callout{{background:var(--band);border-left:3px solid var(--safety);padding:14px 16px;border-radius:0 8px 8px 0;margin:16px 0}}
-footer{{color:var(--faint);font-size:13px;padding:40px 0 56px}} footer a{{color:var(--muted)}}
-@media (max-width:760px){{.stats,.steps{{grid-template-columns:1fr 1fr}}}}
+.pill{{display:inline-block;font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px;border:1px solid}}
+.pill.safety_urgent{{background:#fdecec;border-color:#f3b9bb;color:#a3171d}}
+.pill.soon{{background:#fdf3e3;border-color:#f1d29b;color:#8a5a06}}
+.pill.routine{{background:#e9f5ee;border-color:#b5dcc3;color:#1f6b3f}}
+footer{{color:var(--faint);font-size:13px;padding:48px 0 64px}} footer a{{color:var(--muted)}}
+:focus-visible{{outline:2px solid var(--ink);outline-offset:2px}}
+@media (max-width:760px){{.stats,.steps{{grid-template-columns:1fr 1fr}} header{{padding-top:40px}}}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <div class="eyebrow">Morning fault queue</div>
-  <h1>Brake warnings first</h1>
+  <h1>Brake warnings first.</h1>
   <p class="lede">Overnight fault messages were answered in arrival order, so the typical safety message sat #{d['fifo_median']} of {d['n']}, and {d['behind_wiper']} of {d['n_safety']} had a wiper question ahead of them. This queue puts all {d['n_safety']} at the top and books every car into a slot.</p>
   <div class="links"><a class="btn primary" href="deck.html">View the slides</a><a class="btn" href="deck.pdf">Slides (PDF)</a><a class="btn" href="{REPO}">Code on GitHub</a></div>
 </header>
@@ -114,6 +127,7 @@ footer{{color:var(--faint);font-size:13px;padding:40px 0 56px}} footer a{{color:
   <div class="stat"><div class="n">{d['acc_match']} of {d['acc_n']}</div><div class="l">acceptance test messages with the right safety call</div></div>
   <div class="stat"><div class="n">{d['booked']} of {d['n']}</div><div class="l">messages booked into a slot this week</div></div>
 </div>
+<div class="banner"><b>{d['late']} of {d['n_safety']} safety urgent cars still wait more than a day for a bay.</b> Monday has {d['by_day'][next(iter(d['by_day']))]['safety_urgent']} bays for {d['n_safety']} safety cars. The queue already moved the last safety car from {d['bays_before']['last_safety']} to {d['bays_after']['last_safety']}; the ask is more bays early in the week.</div>
 
 <h2>How it works</h2>
 <p class="sub">Four stages, each built on the one before. Python, Pydantic, a free OpenRouter model, tool calling and Streamlit, built with Claude Code.</p>
