@@ -6,7 +6,7 @@ A Streamlit page that brings the first three stages together. It shows all 300 o
 
 ```bash
 pip install -r ../requirements.txt
-streamlit run app.py
+python -m streamlit run app.py
 python -m pytest test_queue.py
 ```
 
@@ -16,6 +16,10 @@ This needs the stage 01 fault batch, the stage 03 slots CSV, and the acceptance 
 
 - **Not-enough-bays warning.** At the top of the page: 47 of 105 safety urgent cars wait more than a day for a bay (Wednesday 18 November: 42, Thursday 19 November: 5). Monday has 24 bays for 105 safety cars. A pasted safety message that lands that far out gets the same warning.
 - **Safety call list.** Every safety urgent driver needs a call this morning. Advisors tick each one when it's done, the page counts who is still to call, and the ticks are saved to `output/called.json` so everyone sees the same list.
+
+## Look and feel
+
+Near-black on white with one red accent and plenty of space, inspired by the restraint of tesla.com (no Tesla logo, wordmark or fonts). Tonal status pills and bordered stat cards follow the dashboard patterns in [Panelo UI](https://github.com/raycanvas-ai/paneloui) (MIT). Panelo itself is React, so the look is recreated in Streamlit with a theme file (`.streamlit/config.toml`) and a small stylesheet in `app.py`.
 
 ## Where each piece comes from
 

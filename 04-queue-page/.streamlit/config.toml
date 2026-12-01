@@ -1,0 +1,14 @@
+# Clean, high-contrast look: near-black on white, one red accent for safety.
+[theme]
+base = "light"
+primaryColor = "#c8262c"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f4f4f4"
+textColor = "#171a20"
+font = "sans serif"
+
+[client]
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
