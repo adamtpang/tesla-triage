@@ -1,6 +1,6 @@
 # Slides: the Morning fault queue
 
-A 14-slide deck for the service team: the problem, the tools, what was built, the results, and what's next.
+A 9-slide deck for the service team: the problem, the tools, what was built, the results, and what's next.
 
 **[deck.pdf](deck.pdf)** (opens on GitHub) · [deck.html](deck.html) (download and open in a browser, arrow keys to move)
 
@@ -12,24 +12,19 @@ Every number on the slides is computed by `build_deck.py` from the repo's own da
 
 ## Storyboard
 
-| # | Slide | Headline (the one thing to remember) | Evidence |
-| --- | --- | --- | --- |
-| 0 | Cover | Brake warnings first | 300 messages, 105 safety urgent, 60 of 60 caught, safety at #1 to #105 |
-| 1 | The problem | In arrival order, the typical safety message sat #160 of 300, behind 99 other messages | Every message's position, arrival order vs the page |
-| 2 | Why it is hard | 37 of 60 confirmed safety faults had no dashboard alert, so alert codes alone catch 23 | Alert codes vs model vs model plus rules |
-| 3 | Tools and approach | Four stages, each built on the one before | Rules, classify, book, page, and the tool behind each |
-| 4 | Urgency rules and tagging | Three tags and four fix paths, and every message is tagged twice: by the model and by the rules | The rules table with counts, the tagging flow, 294 of 300 agree |
-| 5 | The safety alert list | One test decides the list: can a fault in this system stop the car braking, steering or staying stable? | Each alert system, the test, and its tag |
-| 6 | What we built | One page for the morning: safety on top, a call list, a not-enough-bays warning | Page screenshot |
-| 7 | Live demo | A calm note about a soft brake pedal jumps the line, an angry wiper message doesn't | A two-minute demo script on the live page |
-| 8 | Results | Every hand-checked safety fault is caught, and all 105 sit above everything else | Six result tiles |
-| 9 | Key insight | The tag comes from the fault, not the tone | MSG-10309 vs the angry wiper and touchscreen messages |
-| 10 | Service schedule and safety check | Every message is booked by rule, and all 60 hand-checked safety faults land in a bay by Wednesday | Booking rules, 300 of 300 booked, recall 60 of 60 |
-| 11 | Data quality and missed faults | No known safety fault is missed, and every data problem found is flagged | Validation, missing alert codes, cut-off messages, VIN clashes, and the limits of the labels |
-| 12 | The constraint | Monday has 24 bays for 105 safety cars, so 47 wait more than a day | Bookings by day and tag |
-| 13 | Next steps | Four next steps, starting with bay capacity | Capacity, precision, one prompt fix, advisor override |
+| # | Slide | Headline (say the number out loud) |
+| --- | --- | --- |
+| 0 | Cover | Brake warnings first: #160 to the top 105, 60 of 60 caught, last safety car Saturday to Thursday |
+| 1 | The problem | In arrival order, the typical safety message sat #160 of 300, and 101 of 105 had a wiper question ahead |
+| 2 | Why it is hard | Warning lights alone catch 23 of 60 real safety faults. Reading the words catches all 60 |
+| 3 | The urgency rules | Three tags, set by the fault, never the tone. The safety test: can it stop the car braking, steering or staying stable? |
+| 4 | How it works | Rules first, then AI tags all 300 messages and books every car, and code enforces the rules |
+| 5 | Live demo | A calm note about a soft brake pedal jumps ahead of 195 messages |
+| 6 | The bays | Before, 78 routine cars got a bay ahead of the last safety car. Now none do |
+| 7 | Proof | 60 of 60 hand-checked safety faults caught. Zero missed |
+| 8 | The ask | 24 Monday bays for 105 safety cars is the limit: more bays early in the week |
 
-The order is one story: the problem (1 to 2), how it works (3 to 5), what was built and a live demo (6 to 7), the proof (8 to 11), and the limit and the ask (12 to 13). Each slide has a headline that states the point, one exhibit that proves it, and a "so what" line. Slide and exhibit numbers are counted automatically. If the live demo fails, slides 6 and 9 show the same screens.
+One story: the problem (1 to 2), how it works (3 to 4), the demo (5), what changes in the garage (6), the proof (7) and the ask (8). Every headline carries the slide's key number, so what is said out loud matches what is on screen. The before and after bays compare the same 300 messages booked in arrival order against the queue, under the same slot rules.
 
 ## Key insights to highlight
 

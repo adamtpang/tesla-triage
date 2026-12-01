@@ -72,6 +72,25 @@
   .fl b{color:var(--ink);} .fl.red{background:#fdeeee;}
   .mini{display:flex;gap:.6em;margin-top:.5em;} .mini>div{flex:1;background:var(--band);border-radius:7px;padding:.5em .7em;}
   .mini .n{font-size:1.25em;} .mini .l{font-size:.62em;}
+  .headline{font-size:1.75em;}
+  .takeaway{font-size:.95em;border-left-width:4px;}
+  .tags3{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:1em;width:100%;}
+  .tg{border:1.5px solid var(--line);border-radius:12px;padding:1.1em;display:flex;flex-direction:column;gap:.5em;}
+  .tg.s{border-color:var(--safety);background:#fdeeee;}
+  .tg .pill{font-size:1em;}
+  .tg .tt{font-size:1.05em;font-weight:800;}
+  .tg .td{font-size:.9em;color:#25313c;line-height:1.45;}
+  .step .k{font-size:1.4em;color:var(--safety);letter-spacing:0;}
+  .step .t{font-size:1.15em;} .step .d{font-size:.88em;}
+  .demo{display:flex;flex-direction:column;gap:.9em;font-size:.98em;line-height:1.45;}
+  .demo b{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:50%;background:var(--ink);color:#fff;font-size:.8em;margin-right:.4em;}
+  .kpi{padding:1.3em 1.2em;} .kpi .n{font-size:2.4em;} .kpi .l{font-size:.8em;}
+  .ask2{display:flex;gap:2em;align-items:center;width:100%;}
+  .ask2 .big{font-size:2.6em;font-weight:800;line-height:1.15;flex:1;}
+  .askbox{flex:1.1;background:#fdeeee;border-left:5px solid var(--safety);border-radius:10px;padding:1.3em 1.4em;display:flex;flex-direction:column;gap:.5em;}
+  .askbox .l{color:var(--safety);font-weight:800;}
+  .askbox .t{font-size:1.5em;font-weight:800;line-height:1.2;}
+  .askbox .d{font-size:.92em;line-height:1.45;color:#25313c;}
   .nav{display:flex;align-items:center;justify-content:center;gap:1em;margin-top:14px;}
   .nav button{width:40px;height:40px;border-radius:50%;border:1px solid #3a3f47;background:#16181c;color:#fff;font-size:18px;cursor:pointer;}
   .nav button:disabled{opacity:.3;cursor:default;}
@@ -92,11 +111,11 @@ const LABEL={safety_urgent:'safety urgent',soon:'soon',routine:'routine'};
 const SRC=`Source: ${D.n} overnight fault messages, 15 to 16 November 2026 (simulation data); ${D.hand} hand-checked safety faults; repo results for stages 01 to 04.`;
 
 let PG=0,EX=0;
-function frame(o){ PG++; if(o.ex) EX++; return `<div class="pad">
+function frame(o){ PG++; return `<div class="pad">
   <div class="eyebrow">${o.eyebrow}</div><div class="headline">${o.headline}</div><div class="rule"></div>
-  ${o.ex?`<div class="exlabel">Exhibit ${EX} | ${o.ex}</div>`:''}<div class="canvas">${o.body}</div>
-  ${o.so?`<div class="takeaway"><b>So what:</b> ${o.so}</div>`:''}
-  <div class="ftr"><span>${o.src||SRC}</span><span class="pg">${String(PG).padStart(2,'0')}</span></div></div>`;}
+  <div class="canvas">${o.body}</div>
+  ${o.so?`<div class="takeaway">${o.so}</div>`:''}
+  <div class="ftr"><span>Simulated data: ${D.n} overnight fault messages, ${D.hand} hand-checked.</span><span class="pg">${String(PG).padStart(2,'0')}</span></div></div>`;}
 
 /* Two strips of 300 ticks: arrival order vs queue page */
 function chartStrips(){
@@ -144,162 +163,113 @@ function chartDays(){
 }
 
 const pill=t=>`<span class="pill p-${t}">${LABEL[t]}</span>`;
-const c=D.c10309,w=D.c10301,s=D.c10305;
+const c=D.c10309, B=D.bays_before, A=D.bays_after;
+const dayName=d=>new Date(d+'T12:00:00').toLocaleDateString('en-GB',{weekday:'short'});
+
+/* Two-bar catch chart: alert codes only vs reading the words */
+function chartCatch2(){
+  const rows=[['Warning lights only',D.alert_only,'#c9d2da'],['Reading the driver’s words',D.rules_caught,COL.safety_urgent]];
+  const x0=330,x1=800,top=50,h=78,gap=50; let g='';
+  rows.forEach(([lab,v,col],i)=>{ const y=top+i*(h+gap), wd=(v/D.hand)*(x1-x0);
+    g+=`<text x="${x0-18}" y="${y+48}" text-anchor="end" font-size="23" font-weight="700" fill="#17212b">${lab}</text>`;
+    g+=`<rect x="${x0}" y="${y}" width="${x1-x0}" height="${h}" fill="#f3f5f7"/><rect x="${x0}" y="${y}" width="${wd}" height="${h}" fill="${col}"/>`;
+    g+=`<text x="${x0+wd+14}" y="${y+50}" font-size="30" font-weight="800" fill="#17212b">${v} of ${D.hand}</text>`; });
+  return `<svg viewBox="0 0 1000 300">${g}</svg>`;
+}
+
+/* Bays before vs after: stacked columns per day, safety on the bottom */
+function chartBays(){
+  const days=[...new Set([...Object.keys(B.by_day),...Object.keys(A.by_day)])].sort();
+  const vmax=50, panelW=440, gapX=80, x0=60, y0=40, y1=300, bw=46;
+  let g='';
+  [['Before: first come, first served',B,0],['After: the queue',A,1]].forEach(([title,F,k])=>{
+    const px=x0+k*(panelW+gapX), step=panelW/days.length;
+    g+=`<text x="${px}" y="${y0-12}" font-size="22" font-weight="800" fill="#17212b">${title}</text>`;
+    g+=`<line x1="${px}" y1="${y1}" x2="${px+panelW}" y2="${y1}" stroke="#17212b" stroke-width="2"/>`;
+    days.forEach((d,i)=>{ const cx=px+(i+.5)*step, v=F.by_day[d]||{}; let acc=0;
+      [['safety_urgent',COL.safety_urgent],['routine','#c9d2da']].forEach(([t,col])=>{ const n=v[t]||0; if(!n) return;
+        const h=(n/vmax)*(y1-y0), yb=y1-(acc/vmax)*(y1-y0); acc+=n;
+        g+=`<rect x="${cx-bw/2}" y="${yb-h}" width="${bw}" height="${h}" fill="${col}"/>`;
+        if(t==='safety_urgent' && h>22) g+=`<text x="${cx}" y="${yb-h/2+7}" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">${n}</text>`; });
+      g+=`<text x="${cx}" y="${y1+26}" text-anchor="middle" font-size="17" fill="#5f6b78">${dayName(d)}</text>`; });
+    g+=`<text x="${px}" y="${y1+60}" font-size="19" font-weight="800" fill="${k?COL.routine:COL.safety_urgent}">Last safety car: ${F.last_safety}</text>`;
+  });
+  const lx=x0; g+=`<rect x="${lx}" y="372" width="16" height="16" fill="${COL.safety_urgent}"/><text x="${lx+24}" y="386" font-size="16" fill="#33506a">safety cars</text>`;
+  g+=`<rect x="${lx+150}" y="372" width="16" height="16" fill="#c9d2da"/><text x="${lx+174}" y="386" font-size="16" fill="#33506a">routine cars</text>`;
+  g+=`<text x="${lx+330}" y="386" font-size="16" fill="#97a2ae">Service center bays booked per day, week of 16 November</text>`;
+  return `<svg viewBox="0 0 1060 400">${g}</svg>`;
+}
+
 const slides=[
 `<div class="pad cover">
-  <div class="cv-top">Service operations &middot; Morning fault queue</div>
+  <div class="cv-top">Morning fault queue</div>
   <div><div class="cv-title">Brake warnings first</div>
-  <div class="cv-sub">How the overnight fault messages went from first come, first served to a queue that puts unsafe cars at the top, books every car, and catches the brake fault hidden in a thank-you note.</div></div>
+  <div class="cv-sub">A queue that puts unsafe cars at the top and gets them into a bay first.</div></div>
   <div class="strip">
-    <div><div class="n">${D.n}</div><div class="l">Overnight messages</div></div>
-    <div><div class="n red">${D.n_safety}</div><div class="l">Safety urgent</div></div>
-    <div><div class="n grn">${D.rules_caught} of ${D.hand}</div><div class="l">Hand-checked safety faults caught</div></div>
-    <div><div class="n grn">#1 to #${D.page_last_safety_rank}</div><div class="l">Where safety messages now sit</div></div>
+    <div><div class="n red">#${D.fifo_median} &rarr; top ${D.n_safety}</div><div class="l">Where safety messages sit</div></div>
+    <div><div class="n">${D.rules_caught} of ${D.hand}</div><div class="l">Real safety faults caught</div></div>
+    <div><div class="n grn">${B.last_safety.split(' ')[0]} &rarr; ${A.last_safety.split(' ')[0]}</div><div class="l">Last safety car in a bay</div></div>
   </div></div>`,
 
 frame({eyebrow:'The problem',
-  headline:`In arrival order, the typical safety message sat #${D.fifo_median} of ${D.n}, behind ${D.others_ahead_avg} other messages.`,
-  ex:`Exhibit 1 | Position of each of the ${D.n} messages, arrival order vs the queue page`,
+  headline:`In arrival order, the typical safety message sat #${D.fifo_median} of ${D.n}, and ${D.behind_wiper} of ${D.n_safety} safety messages had a wiper question ahead.`,
   body:chartStrips(),
-  so:`${D.behind_wiper} of ${D.n_safety} safety messages had at least one wiper message ahead of them, and the last one sat at #${D.fifo_worst}. On the page, all ${D.n_safety} come before any soon or routine message.`}),
+  so:`On the queue page, all ${D.n_safety} safety messages are at #1 to #${D.page_last_safety_rank}.`}),
 
 frame({eyebrow:'Why it is hard',
-  headline:`${D.none_code} of ${D.hand} confirmed safety faults had no dashboard alert, so alert codes alone catch only ${D.alert_only}.`,
-  ex:`Exhibit 2 | Hand-checked safety faults tagged safety urgent, by approach`,
-  body:chartCatch(),
-  so:`Drivers describe brake problems in their own words, often politely ("no rush", "happy to wait"). The rules read the words: any brake, pedal or steering symptom is safety urgent, and tone never lowers the tag.`}),
+  headline:`Warning lights alone catch ${D.alert_only} of ${D.hand} real safety faults. Reading the words catches all ${D.rules_caught}.`,
+  body:chartCatch2(),
+  so:`${D.none_code} of the ${D.hand} real safety faults had no alert. Drivers describe a feeling: "the pedal goes further down".`}),
 
-frame({eyebrow:'Tools and approach',
-  headline:'Four stages, each built on the one before, so there is one set of rules to trust.',
-  ex:'What each stage does and the tool behind it',
-  body:`<div class="pipe">
-   <div class="step"><span class="k">Stage 01</span><span class="t">Urgency rules</span><span class="d">Three tags, four fix paths, which alerts are safety faults, and a hidden rule for symptoms with no alert.</span><span class="big">${D.rules_caught} of ${D.hand}</span><span class="tool">Python + Pydantic</span></div><span class="arrow">&rsaquo;</span>
-   <div class="step"><span class="k">Stage 02</span><span class="t">Classify</span><span class="d">A free AI model tags all ${D.n} messages. Every answer is validated, and the rules can only raise a tag.</span><span class="big">$0</span><span class="tool">OpenRouter free model</span></div><span class="arrow">&rsaquo;</span>
-   <div class="step"><span class="k">Stage 03</span><span class="t">Book slots</span><span class="d">The model books through a tool that rejects any slot that breaks a rule. No bay goes to a lower tag while a safety car waits.</span><span class="big">${D.checks_passed} of ${D.checks} checks</span><span class="tool">Tool calling</span></div><span class="arrow">&rsaquo;</span>
-   <div class="step"><span class="k">Stage 04</span><span class="t">Queue page</span><span class="d">The whole queue, safety first, a paste box for new messages, a call list and a not-enough-bays warning.</span><span class="big">${D.booked} booked</span><span class="tool">Streamlit</span></div>
+frame({eyebrow:'The urgency rules',
+  headline:'Every message gets one of three tags, set by the fault, never the tone.',
+  body:`<div class="tags3">
+   <div class="tg s"><div class="th">${pill('safety_urgent')}</div><div class="tt">Tow in, call within 1 hour</div><div class="td">Brakes, ABS, stability, power steering. <b>Or any brake, pedal or steering symptom</b>, even with no alert.</div></div>
+   <div class="tg"><div class="th">${pill('soon')}</div><div class="tt">Mobile van, within 24 hours</div><div class="td">Wipers, charge port. Safe with a workaround.</div></div>
+   <div class="tg"><div class="th">${pill('routine')}</div><div class="tt">Visit or remote fix, 72 hours</div><div class="td">Touchscreen, climate, apps. The car drives normally.</div></div>
   </div>`,
-  so:'Claude Code wrote the code from my prompts, and tests lock in the safety order, so a later change can\'t quietly push a brake message down.'}),
+  so:`The safety test: can it stop the car braking, steering or staying stable? Written as Pydantic models, so a broken rule won’t load.`}),
 
-frame({eyebrow:'Urgency rules and tagging',
-  headline:`Three tags and four fix paths, and every message is tagged twice: once by the model, once by the rules.`,
-  ex:'The urgency rules (left) and how each of the 300 messages got its tag (right)',
-  body:`<div class="two"><div><table class="cmp"><tr><th>Tag</th><th>Fix path</th><th>Respond</th><th>Messages</th></tr>
-    <tr class="hi"><td>${pill('safety_urgent')}</td><td><b>Tow to service center.</b> Call first, tell them not to drive</td><td>1 hour</td><td><b>${D.paths.tow_to_service_center}</b></td></tr>
-    <tr><td>${pill('soon')}</td><td><b>Mobile service.</b> Safe with a workaround</td><td>24 hours</td><td><b>${D.paths.mobile_service}</b></td></tr>
-    <tr><td>${pill('routine')}</td><td><b>Service center visit.</b> Physical, not a safety issue</td><td>72 hours</td><td><b>${D.paths.service_center_visit}</b></td></tr>
-    <tr><td>${pill('routine')}</td><td><b>Remote fix.</b> Software, fixed over the air</td><td>72 hours</td><td><b>${D.paths.remote_fix}</b></td></tr></table>
-    <div class="fl" style="margin-top:.6em"><b>Safety alerts:</b> BRK, ABS, ESP and EPAS codes. <b>Hidden rule:</b> any brake, pedal or steering symptom with no alert is safety urgent. Tone never lowers a tag, and the highest tag wins.</div></div>
-   <div class="flow">
-    <div class="fl"><b>1. The model tags.</b> A free OpenRouter model reads batches of 10 messages, with a prompt built from the rules.</div>
-    <div class="fl"><b>2. Pydantic checks every answer.</b> A valid tag, a valid fix path, and the fix path has to belong to the tag. Bad answers are retried.</div>
-    <div class="fl red"><b>3. The rules run as a backstop.</b> They tag every message too, and can only raise a tag, never lower it.</div>
-    <div class="mini"><div><div class="n">${D.agree} of ${D.n}</div><div class="l">model and rules agree</div></div><div><div class="n">${D.more_cautious}</div><div class="l">disagreements, all the model being more careful</div></div><div><div class="n">$0</div><div class="l">model cost, free models only</div></div></div>
-   </div></div>`,
-  so:`The rules are the single source of truth: the prompt, the backstop and the page all read them. The model caught ${D.model_caught} of ${D.hand} hand-checked faults by itself, and the backstop is there for the run where it doesn't.`}),
-
-frame({eyebrow:'The safety alert list',
-  headline:'One test decides the safety list: can a fault in this system stop the car braking, steering or staying stable?',
-  ex:'Dashboard alert systems, the test, and the tag each one gets',
-  body:`<table class="cmp" style="font-size:.84em"><tr><th>System</th><th>Alert codes</th><th>Can it stop the car braking, steering or staying stable?</th><th>Tag</th></tr>
-   <tr class="hi"><td><b>Brakes</b></td><td>BRK_a001, BRK_w003</td><td>Yes: the car may not stop</td><td>${pill('safety_urgent')}</td></tr>
-   <tr class="hi"><td><b>Anti-lock brakes</b></td><td>ABS_w002</td><td>Yes: wheels can lock and the car can slide</td><td>${pill('safety_urgent')}</td></tr>
-   <tr class="hi"><td><b>Stability control</b></td><td>ESP_w003</td><td>Yes: the car can lose grip in a turn</td><td>${pill('safety_urgent')}</td></tr>
-   <tr class="hi"><td><b>Power steering</b></td><td>EPAS_w202, EPAS_a191</td><td>Yes: the wheel can go heavy mid-turn</td><td>${pill('safety_urgent')}</td></tr>
-   <tr><td><b>Wipers</b></td><td>WIP_w001</td><td>No, but it can block the view in rain</td><td>${pill('soon')}</td></tr>
-   <tr><td><b>Charge port</b></td><td>CP_a004</td><td>No, but the car may not charge</td><td>${pill('soon')}</td></tr>
-   <tr><td><b>Touchscreen, climate</b></td><td>UI_a004, HVAC_w003</td><td>No: the driving controls still work</td><td>${pill('routine')}</td></tr></table>`,
-  so:`The list is short on purpose, so "safety urgent" keeps its meaning. A code nobody has seen before is tagged soon and flagged, never quietly routine. And the list is only half the net: ${D.none_code} of the ${D.hand} real safety faults had no code at all, which is what the hidden rule is for.`}),
-
-frame({eyebrow:'What we built',
-  headline:'One page for the morning: safety on top, a call list, and a warning when bays run out.',
-  ex:'The Morning fault queue page (Streamlit)',
-  body:`<img class="shot" src="{{IMG_TOP}}" alt="Morning fault queue page">`,
-  so:'Advisors start at the top and work down. The call list shows who still needs a phone call, and the warning tells the manager there aren\'t enough bays before anyone has to ask.'}),
+frame({eyebrow:'How it works',
+  headline:`Rules first, then AI tags all ${D.n} messages and books every car, and code enforces the rules.`,
+  body:`<div class="pipe">
+   <div class="step"><span class="k">1</span><span class="t">Rules</span><span class="d">Define what "safety" means.</span></div><span class="arrow">&rsaquo;</span>
+   <div class="step"><span class="k">2</span><span class="t">AI tags all ${D.n}</span><span class="d">The rules can raise a tag, never lower it.</span></div><span class="arrow">&rsaquo;</span>
+   <div class="step"><span class="k">3</span><span class="t">AI books slots</span><span class="d">A booking tool refuses any slot that breaks a rule.</span></div><span class="arrow">&rsaquo;</span>
+   <div class="step"><span class="k">4</span><span class="t">One page</span><span class="d">Safety on top, ready for the morning shift.</span></div>
+  </div>`,
+  so:`Python, Pydantic, a free AI model and Streamlit, built with Claude Code. AI cost: $0.`}),
 
 frame({eyebrow:'Live demo',
-  headline:'Two minutes on the live page: a calm note about a soft brake pedal jumps the line, an angry wiper message does not.',
-  ex:'Demo script, run on the live Streamlit page',
-  body:`<table class="cmp" style="font-size:.86em"><tr><th style="width:4%">#</th><th style="width:30%">Do this</th><th>What the team should see</th><th style="width:9%">Time</th></tr>
-   <tr><td><b>1</b></td><td>Open the page</td><td>All ${D.n_safety} safety messages at the top, and the warning: ${D.late} safety cars wait more than a day for a bay</td><td>20 s</td></tr>
-   <tr class="hi"><td><b>2</b></td><td>Paste ${c.id}, the Tahoe thank-you note</td><td>${pill(c.tag)} with no alert code and a calm tone. The page quotes "pedal goes further" and the grinding, then books a tow: #${c.rank} of 301, ${c.slot}</td><td>40 s</td></tr>
-   <tr><td><b>3</b></td><td>Paste ${w.id}, the angry wiper message</td><td>${pill(w.tag)}, #${w.rank} of 301. Loud, but it lands behind every safety car</td><td>30 s</td></tr>
-   <tr><td><b>4</b></td><td>Tick one driver on the call list</td><td>"Still to call" drops by one, and the whole team sees it</td><td>15 s</td></tr>
-   <tr><td><b>5</b></td><td>Scroll to the acceptance test</td><td>${D.acc_match} of ${D.acc_n} test messages get the right safety call</td><td>15 s</td></tr></table>`,
-  so:'If the live page fails, the page and key insight slides show the same screens. The demo proves the point the numbers make: the problem in the car decides the order.'}),
+  headline:`A calm note about a soft brake pedal jumps ahead of ${301 - c.rank} messages.`,
+  body:`<div style="display:flex;gap:1.4em;width:100%;align-items:center;">
+   <div style="flex:1.3;min-width:0"><img class="shot" src="{{IMG_10309}}" alt="MSG-10309 on the page"></div>
+   <div style="flex:1" class="demo">
+    <div><b>1</b> Paste ${c.id}: a thank-you note, no alert, "no rush at all".</div>
+    <div><b>2</b> It reads "the pedal goes further down" and tags it ${pill(c.tag)}.</div>
+    <div><b>3</b> Tow booked: ${c.slot}. The angry wiper message stays behind it.</div>
+   </div></div>`}),
 
-frame({eyebrow:'Results',
-  headline:`Every hand-checked safety fault is caught, and all ${D.n_safety} safety messages sit above everything else.`,
-  ex:'Results on the overnight batch and the acceptance test',
+frame({eyebrow:'The bays',
+  headline:`Before, ${B.bays_before_last_safety_other} routine cars got a bay ahead of the last safety car. Now none do.`,
+  body:chartBays(),
+  so:`Last safety car in a bay: ${B.last_safety} before, ${A.last_safety} now. Routine cars on Monday: ${B.monday_other} before, ${A.monday_other} now.`}),
+
+frame({eyebrow:'Proof',
+  headline:`${D.rules_caught} of ${D.hand} hand-checked safety faults caught. Zero missed.`,
   body:`<div class="kpis">
-   <div class="kpi"><div class="n red">${D.rules_caught} of ${D.hand}</div><div class="l">Hand-checked safety faults tagged safety urgent</div></div>
-   <div class="kpi"><div class="n">${D.model_caught} of ${D.hand}</div><div class="l">Caught by the AI model before the rules backstop</div></div>
-   <div class="kpi"><div class="n">${D.acc_match} of ${D.acc_n}</div><div class="l">Acceptance test messages with the right safety call</div></div>
-   <div class="kpi"><div class="n grn">#1 to #${D.page_last_safety_rank}</div><div class="l">Queue positions of the ${D.n_safety} safety messages</div></div>
-   <div class="kpi"><div class="n grn">${D.booked} of ${D.n}</div><div class="l">Messages booked into a slot this week</div></div>
-   <div class="kpi"><div class="n">${D.checks_passed} of ${D.checks}</div><div class="l">Schedule checks passed, incl. safety always in a bay</div></div>
+   <div class="kpi"><div class="n red">${D.rules_caught} of ${D.hand}</div><div class="l">Hand-checked safety faults caught</div></div>
+   <div class="kpi"><div class="n">${D.acc_match} of ${D.acc_n}</div><div class="l">Fresh test messages right</div></div>
+   <div class="kpi"><div class="n grn">${D.booked} of ${D.n}</div><div class="l">Cars booked this week</div></div>
   </div>`,
-  so:`The hand-checked set has only confirmed safety faults, so this shows recall, not precision. Some of the ${D.n_safety} may be over-flagged, and that is the safe way to be wrong: an extra call costs minutes.`}),
+  so:`Data problems are flagged, not hidden: ${D.cut_off} cut-off messages get a call back, ${D.vin_conflicts} VIN clashes are listed. Next: check how many safety flags are false alarms.`}),
 
-frame({eyebrow:'Key insight',
-  headline:'The tag comes from the fault, not the tone: a calm brake note goes first, angry wiper and screen complaints wait.',
-  ex:'Three acceptance test messages, each pasted into the page',
-  body:`<div style="display:flex;gap:1.2em;width:100%;align-items:center;">
-   <div style="flex:1.15"><img class="shot" src="{{IMG_10309}}" alt="MSG-10309 on the page"></div>
-   <div style="flex:1"><table class="cmp"><tr><th>Message</th><th>How it sounds</th><th>Result</th></tr>
-    <tr class="hi"><td><b>${c.id}</b><br>Tahoe trip thank-you</td><td>"No rush at all", no alert, but the pedal "goes further down" and grinds</td><td>${pill(c.tag)}<br>#${c.rank} of 301, ${c.path}, ${c.slot}</td></tr>
-    <tr><td><b>${w.id}</b><br>Wipers</td><td>"I am going to lose my mind"</td><td>${pill(w.tag)}<br>#${w.rank} of 301, ${w.path}, ${w.slot}</td></tr>
-    <tr><td><b>${s.id}</b><br>Touchscreen</td><td>"I am honestly furious", car drives normally</td><td>${pill(s.tag)}<br>#${s.rank} of 301, ${s.path}</td></tr></table></div></div>`,
-  so:`${c.id} would have waited behind louder messages. Now it lands ahead of every soon and routine message, with a tow and a service bay.`}),
-
-frame({eyebrow:'Service schedule and safety check',
-  headline:`Every message is booked by rule, and all ${D.hand} hand-checked safety faults land in a bay by ${new Date(D.hand_last_day+'T12:00:00').toLocaleDateString('en-GB',{weekday:'long'})}.`,
-  ex:'Booking rules (left) and the safety check against the hand-checked set (right)',
-  body:`<div class="two"><div class="flow">
-    <div class="fl"><b>The fix path picks the slot type.</b> Tow and visit get a bay, mobile service gets a van, remote fix gets the remote desk.</div>
-    <div class="fl red"><b>Safety first.</b> Safety cars take the earliest bays, in order: off the road, worst symptoms, oldest. The top ${D.by_day[Object.keys(D.by_day)[0]].safety_urgent} get Monday. No soon or routine message gets a bay while a safety car waits, so a wiper question can't hold up a brake fault.</div>
-    <div class="fl"><b>The model books, the tool enforces.</b> The model calls <i>book_slot</i>, which rejects any slot that breaks a rule and says why. ${D.booked_model} booked by the model, ${D.booked_fallback} routine ones by code after 4 tries.</div>
-    <div class="fl"><b>Overflow only when full.</b> ${D.callbacks} remote fixes moved to a phone callback. Safety tows never overflow.</div>
-   </div><div><table class="cmp"><tr><th>Check</th><th>Result</th></tr>
-    <tr><td>Messages booked this week / schedule checks passed</td><td><b>${D.booked} of ${D.n}</b> / <b>${D.checks_passed} of ${D.checks}</b></td></tr>
-    <tr class="hi"><td><b>Hand-checked safety faults tagged safety urgent</b></td><td><b>${D.rules_caught} of ${D.hand}</b>, no misses</td></tr>
-    <tr><td>With no dashboard alert</td><td>${D.none_caught} of ${D.none_code}</td></tr>
-    <tr><td>Written in a calm, polite tone</td><td>${D.calm_caught} of ${D.calm_n}</td></tr>
-    <tr><td>Booked in a service bay</td><td>${D.hand_in_bay} of ${D.hand}</td></tr>
-    <tr><td>Safety messages nobody hand-checked</td><td>${D.unchecked}, sent to the reviewer next</td></tr></table></div></div>`,
-  so:`The check measures recall only, because the hand-checked set has no confirmed safe messages. It proves no known brake fault is missed or left without a bay. It can't prove the other safety tags are all real, which is why the next batch goes to a reviewer.`}),
-
-frame({eyebrow:'Data quality and missed faults',
-  headline:`No known safety fault is missed, and every data problem found is flagged instead of hidden.`,
-  ex:'What the data looked like, and what the system does about each problem',
-  body:`<div class="two"><div><table class="cmp"><tr><th>Data quality finding</th><th>What happens</th></tr>
-    <tr><td><b>${D.n} of ${D.n}</b> rows pass validation</td><td>A bad row is reported, never tagged</td></tr>
-    <tr><td><b>${D.none_all} of ${D.n}</b> messages have no alert code</td><td>The words are read, not just the code</td></tr>
-    <tr><td><b>${D.cut_off}</b> messages are cut off mid-sentence</td><td>Tagged at least soon, with a call back. ${D.cut_off_safety} already show a safety fault</td></tr>
-    <tr><td><b>${D.vin_conflicts}</b> VIN endings appear on more than one car</td><td>Listed in the report so nobody books the wrong car</td></tr>
-    <tr class="hi"><td><b>All ${D.hand}</b> hand-checked rows are safety faults</td><td>Recall can be measured, false alarms can't yet</td></tr></table></div>
-   <div class="flow">
-    <div class="fl red"><b>Missed safety faults: 0 of ${D.hand}.</b> ${D.none_caught} of ${D.none_code} with no alert and ${D.calm_caught} of ${D.calm_n} written calmly are all caught.</div>
-    <div class="fl"><b>Three nets against a miss.</b> The hidden rule (any brake, pedal or steering symptom), the rules backstop behind the model, and tests that fail if a brake message slips down.</div>
-    <div class="fl"><b>Where a miss could still come from.</b> Wording nobody has seen, with no alert code, that the model also reads as harmless. That's why any brake or pedal mention counts, and why over-flagging is allowed.</div>
-    <div class="fl"><b>What's still unknown.</b> How many of the ${D.unchecked} unchecked safety tags are false alarms. They go to the reviewer next.</div>
-   </div></div>`,
-  so:'One missed brake fault could hurt someone, so the system is built to be wrong in the safe direction: it would rather call a driver who was fine than skip one who wasn’t.'}),
-
-frame({eyebrow:'The constraint',
-  headline:`Monday has ${D.by_day[Object.keys(D.by_day)[0]].safety_urgent} bays for ${D.n_safety} safety cars, so ${D.late} of them wait more than a day.`,
-  ex:'Bookings by day and tag, week of 16 November',
-  body:chartDays(),
-  so:'Every safety driver gets a call on Monday and is told not to drive, but a car parked until Wednesday is a driver without a car. The worst cases go first, and no lower tag ever takes a bay while a safety car waits.'}),
-
-frame({eyebrow:'Next steps',
-  headline:'Four next steps, starting with bay capacity.',
-  body:`<div class="next">
-   <div class="nx"><i>1</i><div><b>Add early-week bay capacity.</b> ${D.late} safety cars wait more than a day. Extra Monday or Tuesday bays, or a mobile technician checking brake complaints first, cut that wait directly.</div></div>
-   <div class="nx"><i>2</i><div><b>Measure precision.</b> Send the ${D.n_safety - D.hand} safety messages nobody hand-checked to a reviewer, so we know how many are over-flagged.</div></div>
-   <div class="nx"><i>3</i><div><b>Fix one prompt line.</b> The model once read "no alert code" as an unknown code. One sentence fixes it, then rerun.</div></div>
-   <div class="nx"><i>4</i><div><b>Let advisors move a car between tiers</b> after the Monday call, since a two-minute conversation beats a keyword score.</div></div>
-  </div>`,
-  so:'Brake warnings no longer wait in line. The page shows the service team why: the problem in the car decides the order, and the tests keep it that way.'}),
+frame({eyebrow:'The ask',
+  headline:`Sorting is solved. ${D.by_day[Object.keys(D.by_day)[0]].safety_urgent} Monday bays for ${D.n_safety} safety cars is the limit.`,
+  body:`<div class="ask2">
+   <div class="big"><span class="red">${D.by_day[Object.keys(D.by_day)[0]].safety_urgent}</span> Monday bays<br><span class="red">${D.n_safety}</span> safety cars</div>
+   <div class="askbox"><div class="l">The ask</div><div class="t">More service bays early in the week</div><div class="d">${A.late} safety cars still wait more than a day, parked and told not to drive. Until then: a mobile tech checks brake complaints first.</div></div>
+  </div>`}),
 ];
 
 const print=location.search.includes('print');

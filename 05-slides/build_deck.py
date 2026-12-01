@@ -13,18 +13,43 @@ import csv
 import json
 import statistics
 import sys
+from collections import Counter, defaultdict
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT / "04-queue-page"))
 
-from queue_core import (ACCEPTANCE_CSV, late_safety, load, load_everything, place,  # noqa: E402
-                        row_from_rules)
+from queue_core import (ACCEPTANCE_CSV, SLOT_RULES, late_safety, load, load_everything,  # noqa: E402
+                        place, row_from_rules)
 from safety_check import CALM  # noqa: E402  (stage 03, on the path via queue_core)
 from triage import looks_cut_off, vin_conflicts  # noqa: E402  (stage 01)
 
 SAFETY_CODES = ("BRK", "ABS", "ESP", "EPAS")
+
+
+def bays_by_day(book: dict, tag: dict) -> dict:
+    """Service center bay bookings per day, split by tag."""
+    out = defaultdict(Counter)
+    for m, slot in book.items():
+        if slot.slot_type == "service_center_bay":
+            out[str(slot.slot_date)][tag[m]] += 1
+    return {d: dict(c) for d, c in sorted(out.items())}
+
+
+def arrival_order_schedule(rows, slots) -> dict:
+    """Before: book every message in arrival order into the earliest open slot its fix path
+    allows (same slot rules, no safety priority). This is first come, first served."""
+    free = sorted(slots, key=lambda x: (x.slot_date, x.slot_start_time, x.slot_id))
+    taken, book = set(), {}
+    for r in sorted(rows, key=lambda r: (r.msg.received_at, r.msg.message_id)):
+        for kind in SLOT_RULES.path_slot_types[r.fix_path]:
+            slot = next((x for x in free if x.slot_id not in taken and x.slot_type == kind), None)
+            if slot:
+                taken.add(slot.slot_id)
+                book[r.msg.message_id] = slot
+                break
+    return book
 
 
 def numbers() -> dict:
@@ -58,6 +83,22 @@ def numbers() -> dict:
     hand_days = sorted(sched[m]["slot_date"] for m in hand_ids)
     calm = [r for r in hand if CALM.search(f"{r.msg.message_subject}. {r.msg.message_text}")]
     none_rows = [r for r in hand if r.msg.vehicle_alert_code.upper() == "NONE"]
+
+    # Bays before (arrival order) and after (the queue).
+    before = arrival_order_schedule(rows, slots)
+    after = {m: b.slot for m, b in base.items()}
+
+    def bay_facts(book):
+        saf = [book[m] for m in safety]
+        last = max((x.slot_date, x.slot_start_time) for x in saf)
+        return {"by_day": bays_by_day(book, tag),
+                "last_safety": f"{last[0]:%A} {last[1]}",
+                "late": sum((x.slot_date - SLOT_RULES.same_day).days > 1 for x in saf),
+                "monday_other": sum(1 for m, x in book.items() if tag[m] != "safety_urgent"
+                                    and x.slot_type == "service_center_bay" and x.slot_date == SLOT_RULES.same_day),
+                "bays_before_last_safety_other": sum(1 for m, x in book.items() if tag[m] != "safety_urgent"
+                                                     and x.slot_type == "service_center_bay"
+                                                     and (x.slot_date, x.slot_start_time) < last)}
 
     accept, _ = load(ACCEPTANCE_CSV)
     acc = {m.message_id: place(row_from_rules(m), rows, slots, base) for m in accept}
@@ -103,6 +144,7 @@ def numbers() -> dict:
         "cut_off_safety": sum(looks_cut_off(r.msg.message_text) and r.tag.value == "safety_urgent" for r in rows),
         "none_all": sum(r.msg.vehicle_alert_code.upper() == "NONE" for r in rows),
         "vin_conflicts": len(vin_conflicts([r.msg for r in rows])),
+        "bays_before": bay_facts(before), "bays_after": bay_facts(after),
         "acc_n": len(accept), "acc_match": acc_match,
         "c10309": card("MSG-10309"), "c10301": card("MSG-10301"), "c10305": card("MSG-10305"),
     }
